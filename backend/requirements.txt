@@ -1,5 +1,8 @@
 # Core backend
 fastapi
+# FastAPI 0.165.1 calls opentelemetry-api's get_logger() with positional arguments, which 1.46.0 made
+# keyword-only: every request fails with a TypeError. Remove once a FastAPI release handles 1.46.
+opentelemetry-api<1.46
 uvicorn
 python-dotenv
 python-multipart
