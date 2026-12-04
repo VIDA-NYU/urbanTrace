@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Maps run on Autark 5 (`@urban-toolkit/autk-map` `5.0.0-rc.3`, from npm), which has the hover, tooltip
+  and pointer changes UrbanTrace needed; the packages bundled in `frontend/vendor/` are gone.
+
 ## 2.0.0-alpha.1 — 2026-11-23
 
 The first alpha of 2.0: the interface, the collection format and exports may still change before

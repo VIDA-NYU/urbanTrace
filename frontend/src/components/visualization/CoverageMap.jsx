@@ -2,7 +2,7 @@
 // the canvas's datasets have data there, and the study area's outline.
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import {
-  BASEMAP_SOURCE, SOURCE_CRS, fitMercBounds, metresPerPixel, prepareCollection, useAutarkMap,
+  BASEMAP_SOURCE, SOURCE_CRS, fitMercBounds, metresPerPixel, prepareCollection, setLayerTooltip, useAutarkMap,
 } from './autark/autarkMap';
 import { MapError } from './VectorPreviewMap';
 import { COVER_COLORS, coverageColor } from '../../lib/scope';
@@ -65,7 +65,7 @@ export default function CoverageMap({ cells, studyArea, max, palette = COVER_COL
       map.updateColorMap(CELLS, { colorMap: { type: 'sequential', colors, domainSpec: { type: 'user', params: top === 1 ? [0, 1] : [1, top] } } });
       map.updateRenderInfo(CELLS, { isColorMap: true, opacity: 0.75, strokeColor: { r: 255, g: 255, b: 255, alpha: 0.4 } });
       // Which datasets have data in the cell under the pointer (Autark picks it on the GPU).
-      map.setTooltip(CELLS, (id) => {
+      setLayerTooltip(map, CELLS, (id) => {
         const props = cells.features[projectedCells.sourceIndex[id]]?.properties;
         return props ? `${props.n} of ${top}: ${props.datasets.join(', ')}` : null;
       });
@@ -74,14 +74,13 @@ export default function CoverageMap({ cells, studyArea, max, palette = COVER_COL
       map.loadCollection(OUTLINE, { collection: projectedArea.collection, sourceCrs: SOURCE_CRS, type: 'polylines' });
       map.updateRenderInfo(OUTLINE, { color: OUTLINE_COLOR, isColorMap: false });
     }
-    map.loadTiles(BASEMAP, { source: BASEMAP_SOURCE, crs: 'EPSG:3857' });
+    map.loadTiles(BASEMAP, { source: BASEMAP_SOURCE });
     loadedRef.current = true;
     fitMercBounds(map, frame, 16);
     sizeOutlineRef.current(map);
     return () => {
       loadedRef.current = false;
       if (mapRef.current !== map) return;
-      map.setTooltip(CELLS, null);
       [CELLS, OUTLINE, BASEMAP].forEach((id) => map.removeLayer(id));
     };
   }, [ready, mapRef, cells, projectedCells, projectedArea, frame, max, palette]);

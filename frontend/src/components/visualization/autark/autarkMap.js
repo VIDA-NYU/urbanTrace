@@ -83,6 +83,19 @@ export const prepareCollection = (collection) => {
 /** The CRS collections are given to Autark in. */
 export const SOURCE_CRS = 'EPSG:4326';
 
+const HIGHLIGHT_COLOR = '#3b82f6';
+
+/**
+ * Sets (or, with `null`, removes) the tooltip of a layer and makes it the map's hover layer. Autark
+ * tracks the pointer on one layer at a time, the one whose render info has `isHover`, and shows a
+ * tooltip only for that layer. Does nothing when the layer is not on the map.
+ */
+export const setLayerTooltip = (map, layerId, provider) => {
+  if (!map.layerManager.searchByLayerId(layerId)) return;
+  map.setTooltip(layerId, provider);
+  map.updateRenderInfo(layerId, { isHover: Boolean(provider) });
+};
+
 /**
  * Bounds to frame on first view. Some datasets carry bad geocodes far from the city (one school
  * dataset has half its points spread from Hawaii to Maine), and framing every feature would shrink
@@ -322,24 +335,17 @@ export function useAutarkMap(canvasRef, { enabled = true, onCameraChange, onResi
       clearTimeout(entry.disposeTimer);
       entry.disposeTimer = null;
     } else {
-      // The workspace CRS must be stated: Autark defaults to EPSG:3395 and then refuses the EPSG:3857
-      // basemap tiles. Collections reach the map already in Web Mercator (projectCollection).
-      const map = new AutkMap(canvas, false, { crs: 'EPSG:3857' });
+      // The workspace CRS is Web Mercator, which the basemap tiles use (Autark's default is EPSG:3395).
+      // Collections are loaded in lon/lat and Autark projects them (see SOURCE_CRS).
+      const map = new AutkMap(canvas, { crs: 'EPSG:3857', showUi: false });
       entry = {
         map,
         listener: null,
         disposeTimer: null,
         started: map.init().then(() => {
-          map.style.setHighlightColor('#3b82f6');
-          // MapCamera reports every change through `_onChange`; chain onto it to observe navigation.
-          const camera = map.camera;
-          const notify = camera._onChange;
-          if (typeof notify === 'function') {
-            camera._onChange = () => {
-              notify();
-              entry.listener?.();
-            };
-          }
+          map.style.setHighlightColor(HIGHLIGHT_COLOR);
+          map.style.setHoverColor(HIGHLIGHT_COLOR);
+          map.camera.addChangeListener(() => entry.listener?.());
           map.draw();
         }),
       };

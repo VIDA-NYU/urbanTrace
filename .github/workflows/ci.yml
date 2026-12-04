@@ -31,7 +31,7 @@ jobs:
     name: Frontend lint and build
     runs-on: ubuntu-latest
     steps:
-      # Autark's map packages are bundled in frontend/vendor/ (ordinary files, not LFS)
+      # The frontend needs no LFS files
       - uses: actions/checkout@v4
         with:
           lfs: false

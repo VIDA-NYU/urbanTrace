@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import axios from 'axios';
 import {
   BASEMAP_SOURCE, SCHEMES, SOURCE_CRS, applyViewState, cameraToViewState, colorMapFor, fitMercBounds,
-  layerTypeFor, metresPerPixel, prepareCollection, useAutarkMap,
+  layerTypeFor, metresPerPixel, prepareCollection, setLayerTooltip, useAutarkMap,
 } from './autark/autarkMap';
 import { API_BASE } from '../../config/api';
 
@@ -127,7 +127,7 @@ const VectorPreviewMap = ({
     map.loadCollection(DATA_LAYER, { collection: projected.collection, sourceCrs: SOURCE_CRS, type });
     layerTypeRef.current = type;
     map.updateRenderInfo(DATA_LAYER, { opacity: 0.8, strokeColor: { r: 255, g: 255, b: 255, alpha: 0.5 } });
-    map.loadTiles('basemap', { source: BASEMAP_SOURCE, crs: 'EPSG:3857' });
+    map.loadTiles('basemap', { source: BASEMAP_SOURCE });
     loadedRef.current = true;
 
     applyingViewRef.current = true;
@@ -168,12 +168,12 @@ const VectorPreviewMap = ({
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map || !projected?.mercBounds) return undefined;
-    if (!selectedColumn) { map.setTooltip(DATA_LAYER, null); return undefined; }
-    map.setTooltip(DATA_LAYER, (id) => {
+    if (!selectedColumn) { setLayerTooltip(map, DATA_LAYER, null); return undefined; }
+    setLayerTooltip(map, DATA_LAYER, (id) => {
       const value = data.features[projected.sourceIndex[id]]?.properties?.[selectedColumn];
       return value === undefined ? null : `${selectedColumn}: ${value}`;
     });
-    return () => { if (mapRef.current === map) map.setTooltip(DATA_LAYER, null); };
+    return () => { if (mapRef.current === map) setLayerTooltip(map, DATA_LAYER, null); };
   }, [ready, projected, data, selectedColumn, mapRef]);
 
   // GLOBAL VIEWPORT SYNC: follow the shared camera unless this map produced it

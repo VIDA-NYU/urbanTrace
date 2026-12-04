@@ -4,7 +4,7 @@ import { cellToBoundary, cellToLatLng } from 'h3-js';
 import { MapEvent } from '@urban-toolkit/autk-map';
 import {
   BASEMAP_SOURCE, SCHEMES, SOURCE_CRS, applyViewState, cameraToViewState, colorMapFor, fitMercBounds,
-  layerTypeFor, lonLatToMerc, mercToScreen, metresPerPixel, prepareCollection, schemeForColor, schemeForPalette, useAutarkMap,
+  layerTypeFor, lonLatToMerc, mercToScreen, metresPerPixel, prepareCollection, schemeForColor, schemeForPalette, setLayerTooltip, useAutarkMap,
 } from './autark/autarkMap';
 
 // Street results are lines (segments) or points (intersections), sized in screen pixels
@@ -292,7 +292,7 @@ const H3PreviewMap = ({
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map || !hasData) return undefined;
-    map.loadTiles('basemap', { source: BASEMAP_SOURCE, crs: 'EPSG:3857' });
+    map.loadTiles('basemap', { source: BASEMAP_SOURCE });
     frameView(map);
     return () => {
       if (mapRef.current === map) map.removeLayer('basemap');
@@ -316,16 +316,14 @@ const H3PreviewMap = ({
     const map = mapRef.current;
     if (!ready || !map || !hexProjected) return;
     const index = highlightedHexId ? hexProjected.indexByHex.get(highlightedHexId) : undefined;
-    if (index === undefined) map.clearHighlightedIds(HEX_LAYER);
-    else map.setHighlightedIds(HEX_LAYER, [index]);
+    map.setSelection(HEX_LAYER, index === undefined ? [] : [index]);
   }, [ready, mapRef, hexProjected, highlightedHexId]);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map || !zoneProjected) return;
     const index = highlightedZoneId ? zoneProjected.indexById.get(String(highlightedZoneId)) : undefined;
-    if (index === undefined) map.clearHighlightedIds(ZONE_LAYER);
-    else map.setHighlightedIds(ZONE_LAYER, [index]);
+    map.setSelection(ZONE_LAYER, index === undefined ? [] : [index]);
   }, [ready, mapRef, zoneProjected, highlightedZoneId]);
 
   // GLOBAL VIEWPORT SYNC: follow the shared camera unless this map produced it
@@ -416,7 +414,7 @@ const H3PreviewMap = ({
       if (layerId === ZONE_LAYER) return zoneProjected ? geojsonData.features[zoneProjected.sourceIndex[id]] : null;
       return hexProjected ? hexes[hexProjected.sourceIndex[id]] : null;
     };
-    map.setTooltip(pickLayer, (id) => {
+    setLayerTooltip(map, pickLayer, (id) => {
       const object = objectOf(pickLayer, id);
       if (!object) return null;
       const content = tooltipRef.current?.({ object, layer: { id: pickLayer } }) || defaultTooltip(object, pickLayer);
@@ -426,15 +424,16 @@ const H3PreviewMap = ({
       el.innerHTML = content.html;
       return el;
     });
-    const onHover = ({ layerId, id }) => {
-      const object = layerId === pickLayer ? objectOf(layerId, id) : null;
+    // The hover event lists the hovered features of a layer; none when the pointer leaves them.
+    const onHover = ({ layerId, selection }) => {
+      const object = layerId === pickLayer ? objectOf(layerId, selection?.[0]) : null;
       setHoverRef.current(layerId === HEX_LAYER && object ? object.hex : null,
         layerId === ZONE_LAYER && object ? getZoneFeatureId(object) || null : null);
     };
     map.events.on(MapEvent.HOVER, onHover);
     return () => {
       map.events.off(MapEvent.HOVER, onHover);
-      if (mapRef.current === map) map.setTooltip(pickLayer, null);
+      if (mapRef.current === map) setLayerTooltip(map, pickLayer, null);
     };
   }, [ready, mapRef, pickLayer, hexProjected, zoneProjected, hexes, geojsonData]);
 
